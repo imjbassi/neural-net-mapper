@@ -70,7 +70,8 @@ def _forward_capture(
     # Optionally capture dropout masks using a deterministic training=True pass.
     # fork_rng keeps this seeding from perturbing the training RNG stream.
     if capture_dropout:
-        with torch.random.fork_rng(devices=[]):
+        cuda_devices = list(range(torch.cuda.device_count())) if sample_x.is_cuda else []
+        with torch.random.fork_rng(devices=cuda_devices):
             torch.manual_seed(base_seed + int(epoch))
             with torch.no_grad():
                 x2 = sample_x

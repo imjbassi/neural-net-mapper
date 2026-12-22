@@ -137,7 +137,7 @@ def _draw_network(
         if a_max - a_min < 1e-6:
             a_max = a_min + 1e-6
 
-    cmap = cmap or mpl_cmaps.get_cmap(theme["node_cmap"])
+    cmap = cmap or mpl_cmaps[theme["node_cmap"]]
 
     # Determine node positions per layer (max 12 nodes displayed per layer)
     max_nodes_per_layer = 12
@@ -403,7 +403,7 @@ def _render_snapshots(
         act_max = float(np.max(hidden_vals))
     else:
         act_min, act_max = 0.0, 1.0
-    cmap = mpl_cmaps.get_cmap(th["node_cmap"])
+    cmap = mpl_cmaps[th["node_cmap"]]
 
     title = fig.suptitle("", fontsize=14, color=th["text"], fontweight=th["title_weight"])
 
@@ -480,9 +480,9 @@ def _render_snapshots(
         except Exception:
             if save_path_gif is None:
                 save_path_gif = save_path_mp4.replace('.mp4', '.gif')
-            ani.save(save_path_gif, fps=fps, savefig_kwargs={"facecolor": th["bg"]})
+            ani.save(save_path_gif, fps=fps, dpi=dpi, savefig_kwargs={"facecolor": th["bg"]})
     elif save_path_gif:
-        ani.save(save_path_gif, fps=fps, savefig_kwargs={"facecolor": th["bg"]})
+        ani.save(save_path_gif, fps=fps, dpi=dpi, savefig_kwargs={"facecolor": th["bg"]})
 
     # Optionally save the final frame as a still image
     if save_path_png:
