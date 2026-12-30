@@ -1,5 +1,7 @@
-﻿torch>=2.0.0
-matplotlib>=3.5.0
-numpy>=1.21.0
-Pillow>=9.0.0
-scikit-learn>=1.0.0
+# Exact pins matching the versions the tests were last run with.
+# Requires Python >= 3.11 (see pyproject.toml).
+torch==2.14.0
+matplotlib==3.10.8
+numpy==2.4.2
+Pillow==12.1.1
+scikit-learn==1.9.0

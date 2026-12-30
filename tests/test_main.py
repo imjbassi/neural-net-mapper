@@ -1,3 +1,5 @@
+import numpy as np
+
 from src.main import main, parse_args
 
 
@@ -44,6 +46,21 @@ def test_difficulty_and_style_args():
 def test_render_only_without_snapshots_fails(tmp_path):
     exit_code = main(["--render-only", "--output-dir", str(tmp_path / "missing")])
     assert exit_code == 1
+
+
+def test_render_only_rejects_legacy_pickled_snapshots(tmp_path, capsys):
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    # Recreate the old pickled format shape: an object array under "snapshots".
+    np.savez(out_dir / "snapshots.npz", snapshots=np.array([{"epoch": 1}], dtype=object))
+
+    exit_code = main(["--render-only", "--format", "gif", "--output-dir", str(out_dir)])
+
+    assert exit_code == 1
+    captured = capsys.readouterr()
+    assert "legacy pickled" in captured.err.lower()
+    assert "Traceback" not in captured.err
+    assert not (out_dir / "animation.gif").exists()
 
 
 def test_end_to_end_tiny_run(tmp_path):

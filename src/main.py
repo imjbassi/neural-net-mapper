@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.train import train_model
+from src.snapshots import SnapshotFormatError
 from src.visualize import load_snapshots, visualize_snapshots
 
 
@@ -141,6 +142,9 @@ def main(argv=None):
             )
         print(f"Done. Outputs written to {args.output_dir}/")
         return 0
+    except SnapshotFormatError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         print("\nTraining interrupted by user.", file=sys.stderr)
         return 130

@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import colormaps as mpl_cmaps
 
+from src.snapshots import SnapshotFormatError, load_snapshots
+
 DEFAULT_CLASSES = ["circle", "square", "triangle"]
 
 # Visual themes for the rendered animation. "light" is the classic look;
@@ -492,16 +494,13 @@ def _render_snapshots(
     plt.close(fig)
 
 
-def load_snapshots(path="outputs/snapshots.npz"):
-    """Load saved snapshots from an .npz file produced by train_model."""
-    return list(np.load(path, allow_pickle=True)["snapshots"])
-
-
 if __name__ == "__main__":
     import argparse
+    import sys
 
     parser = argparse.ArgumentParser(description="Re-render an animation from saved snapshots.")
-    parser.add_argument("--input", default="outputs/snapshots.npz", help="Path to snapshots.npz")
+    parser.add_argument("--input", default="outputs/snapshots.npz",
+                        help="Path to snapshots.npz (safe pickle-free format)")
     parser.add_argument("--output", default="outputs/animation.mp4",
                         help="Output animation path (.mp4 or .gif)")
     parser.add_argument("--png", default=None, help="Optional path for a final-frame still image")
@@ -515,7 +514,11 @@ if __name__ == "__main__":
     parser.add_argument("--dpi", type=int, default=120, help="Output resolution")
     args = parser.parse_args()
 
-    data = load_snapshots(args.input)
+    try:
+        data = load_snapshots(args.input)
+    except (SnapshotFormatError, FileNotFoundError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
     common = dict(save_path_png=args.png, fps=args.fps, top_k_edges=args.top_k_edges,
                   theme=args.theme, smooth=args.smooth, dpi=args.dpi)
     if args.output.endswith(".gif"):

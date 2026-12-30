@@ -10,6 +10,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from data.generate_dataset import SHAPE_NAMES, generate_dataset
 from src.model import ShapeMLP
+from src.snapshots import save_snapshots
 
 
 def _forward_capture(
@@ -136,10 +137,12 @@ def train_model(
         List of snapshot dictionaries containing training state at various epochs
 
     Saves:
-        <output_dir>/snapshots.npz containing a list of dict snapshots.
-        Each snapshot has keys: epoch, acts, weights, loss_hist, train_loss_hist,
-        acc_hist, img, label, pred, conf, hidden_sizes, dropout_masks, dropout_p,
-        classes.
+        <output_dir>/snapshots.npz in the safe, versioned, pickle-free format
+        (numeric arrays plus JSON metadata; see ``src.snapshots``). Each
+        snapshot has keys: epoch, acts, weights, loss_hist, train_loss_hist,
+        acc_hist, img, label, pred, conf, hidden_sizes, dropout_masks,
+        dropout_p, classes. Load it back with
+        ``src.snapshots.load_snapshots`` (also used by ``--render-only``).
     """
     if hidden_sizes is None:
         hidden_sizes = [128, 64]
@@ -282,12 +285,11 @@ def train_model(
                 }
             )
 
-    # Save snapshots to disk
+    # Save snapshots to disk in the safe, pickle-free format. Legacy versions
+    # of this project wrote a pickled object array, which could execute code
+    # when loaded; see src/snapshots.py.
     os.makedirs(output_dir, exist_ok=True)
-    np.savez(
-        os.path.join(output_dir, "snapshots.npz"),
-        snapshots=np.array(snapshots, dtype=object),
-    )
+    save_snapshots(os.path.join(output_dir, "snapshots.npz"), snapshots)
     return snapshots
 
 

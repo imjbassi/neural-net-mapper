@@ -6,6 +6,7 @@ import torch
 
 from data.generate_dataset import SHAPE_NAMES
 from src.model import ShapeMLP
+from src.snapshots import load_snapshots
 from src.train import _forward_capture, train_model
 
 
@@ -62,8 +63,17 @@ class TestTrainModel:
         snapshots, out_dir = tiny_run
         path = os.path.join(out_dir, "snapshots.npz")
         assert os.path.exists(path)
-        loaded = np.load(path, allow_pickle=True)["snapshots"]
+        # The on-disk archive must be readable without pickle and must not
+        # contain the legacy pickled object array.
+        with np.load(path, allow_pickle=False) as archive:
+            assert "snapshots" not in archive.files
+            assert "metadata_json" in archive.files
+            assert all(archive[key].dtype.kind != "O" for key in archive.files)
+        loaded = load_snapshots(path)
         assert len(loaded) == len(snapshots)
+        assert [s["epoch"] for s in loaded] == [s["epoch"] for s in snapshots]
+        np.testing.assert_allclose(loaded[-1]["acts"][0], snapshots[-1]["acts"][0])
+        np.testing.assert_allclose(loaded[-1]["loss_hist"], snapshots[-1]["loss_hist"])
 
     def test_dropout_masks_shapes(self, tiny_run):
         snapshots, _ = tiny_run

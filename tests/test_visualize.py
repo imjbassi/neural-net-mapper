@@ -3,6 +3,7 @@ import os
 import numpy as np
 import pytest
 
+from src.snapshots import save_snapshots
 from src.visualize import THEMES, _build_frames, load_snapshots, visualize_snapshots
 
 
@@ -123,7 +124,18 @@ def test_renders_smoothed_gif(snapshots, tmp_path):
 
 def test_load_snapshots_roundtrip(snapshots, tmp_path):
     path = str(tmp_path / "snapshots.npz")
-    np.savez(path, snapshots=np.array(snapshots, dtype=object))
+    save_snapshots(path, snapshots)
     loaded = load_snapshots(path)
     assert len(loaded) == 3
     assert loaded[0]["epoch"] == 1
+    np.testing.assert_allclose(loaded[-1]["acts"][0], snapshots[-1]["acts"][0])
+
+
+def test_renders_reloaded_snapshots(snapshots, tmp_path):
+    path = str(tmp_path / "snapshots.npz")
+    save_snapshots(path, snapshots)
+    loaded = load_snapshots(path)
+    gif = str(tmp_path / "reloaded.gif")
+    visualize_snapshots(loaded, save_path_mp4=None, save_path_gif=gif, smooth=2)
+    assert os.path.exists(gif)
+    assert os.path.getsize(gif) > 0
